@@ -10,7 +10,7 @@ documents**, with a confidence score and source citations. Low-confidence
 - [x] **Phase 0** — Scaffold (Express ESM, `/health`, env validation, README)
 - [x] **Phase 1** — Database schema + RLS + `match_chunks()`
 - [x] **Phase 2** — Auth + roles + RLS-scoped client middleware
-- [ ] **Phase 3** — Async upload pipeline (BullMQ worker: extract → chunk → embed)
+- [x] **Phase 3** — Async upload pipeline (BullMQ worker: extract → chunk → embed)
 - [ ] **Phase 4** — Query pipeline (RAG)
 - [ ] **Phase 5** — Confidence / hallucination detection
 - [ ] **Phase 6** — Rate limiting + admin metrics + accuracy eval
@@ -49,6 +49,16 @@ metrics. The service key never reaches the frontend.
 **Env validation.** `src/config/env.js` fails fast on malformed numeric settings but
 only warns on missing service credentials, so the scaffold boots and `/health` responds
 before all integrations are configured; each client hard-requires its own keys lazily.
+
+## Deviations from the locked spec
+
+**Embeddings: local Transformers.js instead of OpenAI (documented deviation).**
+The provided OpenAI account returned `429 insufficient_quota`, so the default
+`EMBEDDING_PROVIDER=local` uses `all-MiniLM-L6-v2` (384-dim) running in-process via
+Transformers.js — free, no API key. Its 384-dim output is **zero-padded to 1536** to
+fit the `vector(1536)` column; cosine similarity is invariant to shared zero-padding, so
+retrieval scores are exact and the schema is unchanged. The OpenAI path is still wired
+in: set `EMBEDDING_PROVIDER=openai` with a funded key to switch back, no other changes.
 
 ## Setup
 

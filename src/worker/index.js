@@ -4,7 +4,7 @@ import { DOC_QUEUE, connection } from '../lib/queue.js';
 import { adminClient } from '../lib/supabase.js';
 import { extractText } from '../lib/extract.js';
 import { chunkText } from '../lib/chunk.js';
-import { embedBatch } from '../lib/openai.js';
+import { embedBatch } from '../lib/embeddings.js';
 import { reportConfig } from '../config/env.js';
 
 reportConfig();

@@ -29,6 +29,11 @@ export const config = {
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
   },
 
+  // 'local' (Transformers.js, free) | 'openai' (text-embedding-3-small).
+  // Defaults to local because the OpenAI account had no quota; both yield
+  // 1536-dim vectors so the schema is unchanged. See README.
+  embeddingProvider: process.env.EMBEDDING_PROVIDER || 'local',
+
   openai: {
     apiKey: process.env.OPENAI_API_KEY,
     embeddingModel: process.env.EMBEDDING_MODEL || 'text-embedding-3-small',
