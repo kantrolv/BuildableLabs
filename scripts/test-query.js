@@ -31,7 +31,7 @@ let r = await ask(token, 'How many vacation days do full-time employees get?');
 console.log('status', r.status);
 console.log('answer:', r.body.answer);
 console.log('confidence:', r.body.confidence, 'low_confidence:', r.body.low_confidence);
-console.log('top source score:', r.body.sources?.[0]?.score);
+console.log('retrieval_score:', r.body.retrieval_score, 'groundedness:', r.body.groundedness);
 console.log('queries_remaining:', r.body.queries_remaining);
 
 console.log('\n--- OUT-OF-DOCUMENT question ---');
@@ -39,7 +39,7 @@ r = await ask(token, 'What is the capital of France and who won the 2018 World C
 console.log('status', r.status);
 console.log('answer:', r.body.answer);
 console.log('confidence:', r.body.confidence, 'low_confidence:', r.body.low_confidence);
-console.log('top source score:', r.body.sources?.[0]?.score);
+console.log('retrieval_score:', r.body.retrieval_score, 'groundedness:', r.body.groundedness);
 console.log('queries_remaining:', r.body.queries_remaining);
 
 console.log('\nPhase 4 check done.');

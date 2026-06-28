@@ -12,7 +12,7 @@ documents**, with a confidence score and source citations. Low-confidence
 - [x] **Phase 2** — Auth + roles + RLS-scoped client middleware
 - [x] **Phase 3** — Async upload pipeline (BullMQ worker: extract → chunk → embed)
 - [x] **Phase 4** — Query pipeline (RAG)
-- [ ] **Phase 5** — Confidence / hallucination detection
+- [x] **Phase 5** — Confidence / hallucination detection
 - [ ] **Phase 6** — Rate limiting + admin metrics + accuracy eval
 - [ ] **Phase 7** — Advanced (sharing, audit logs, retries)
 - [ ] **Phase 8** — Minimal React frontend
@@ -59,6 +59,29 @@ Transformers.js — free, no API key. Its 384-dim output is **zero-padded to 153
 fit the `vector(1536)` column; cosine similarity is invariant to shared zero-padding, so
 retrieval scores are exact and the schema is unchanged. The OpenAI path is still wired
 in: set `EMBEDDING_PROVIDER=openai` with a funded key to switch back, no other changes.
+
+## How hallucination detection works (the headline feature)
+
+Every answer gets a 0..1 **confidence** score from three signals, and is flagged
+`low_confidence` when any of them fail:
+
+1. **Retrieval confidence** — the best chunk's cosine similarity from `match_chunks`.
+   If it's below `RETRIEVAL_THRESHOLD` (admin-configurable), the documents likely don't
+   cover the question, so we flag it. (If *nothing* is retrieved we refuse without even
+   calling the LLM.)
+2. **Groundedness self-check** — after the answer is generated, one extra cheap Groq
+   call receives `(answer + retrieved context)` and returns a strict 0..1 score for "is
+   every claim in this answer supported by the context?". This catches the classic
+   hallucination: a confident, fluent answer that the context doesn't actually support.
+   Below `GROUNDEDNESS_THRESHOLD` → flagged. Skipped on refusals (no claims to verify).
+3. **Refusal detection** — if the model itself says some variant of "I don't know based
+   on the provided documents", confidence is forced to 0 and the answer is flagged.
+
+**Blend:** `confidence = min(normalizedRetrieval, groundedness)`. We use `min`, not an
+average — an answer is only trustworthy if the right context was found *and* the answer
+stays faithful to it; either failing should drag confidence down rather than be averaged
+away. All sub-scores (`retrieval_score`, `groundedness`, `confidence`, `low_confidence`)
+are stored in `query_logs` so admins can inspect every flagged answer.
 
 ## Setup
 

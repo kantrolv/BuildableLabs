@@ -4,7 +4,8 @@ import { embedOne } from '../lib/embeddings.js';
 import { chatComplete } from '../lib/groq.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { getThresholds } from '../lib/settings.js';
-import { computeConfidence } from '../lib/confidence.js';
+import { computeConfidence, detectRefusal } from '../lib/confidence.js';
+import { scoreGroundedness } from '../lib/groundedness.js';
 
 export const queryRouter = Router();
 
@@ -79,9 +80,20 @@ queryRouter.post('/query', requireAuth, async (req, res, next) => {
       usage = out.usage;
     }
 
-    // 6) Confidence (Phase 4: retrieval + refusal; Phase 5 adds groundedness)
+    // 6) Confidence: groundedness self-check (skip on refusal — no claims to
+    //    verify) then blend with retrieval. Self-check tokens count too.
+    let groundedness = null;
+    if (chunks.length > 0 && !detectRefusal(answer)) {
+      const g = await scoreGroundedness(answer, buildContext(chunks));
+      groundedness = g.score;
+      usage = {
+        promptTokens: usage.promptTokens + g.usage.promptTokens,
+        completionTokens: usage.completionTokens + g.usage.completionTokens,
+        cost: usage.cost + g.usage.cost,
+      };
+    }
     const thresholds = getThresholds();
-    const conf = computeConfidence({ retrievalScore, answer, thresholds });
+    const conf = computeConfidence({ retrievalScore, groundedness, answer, thresholds });
 
     // 7) Log everything (RLS insert: user_id must equal auth.uid()).
     await req.db.from('query_logs').insert({
@@ -104,6 +116,8 @@ queryRouter.post('/query', requireAuth, async (req, res, next) => {
       sources,
       confidence: conf.confidence,
       low_confidence: conf.lowConfidence,
+      retrieval_score: conf.retrievalScore,
+      groundedness: conf.groundedness,
       queries_remaining: Math.max(0, rl.remaining - 1),
     });
   } catch (err) {
