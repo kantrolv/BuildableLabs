@@ -8,8 +8,8 @@ documents**, with a confidence score and source citations. Low-confidence
 ## Status checklist
 
 - [x] **Phase 0** — Scaffold (Express ESM, `/health`, env validation, README)
-- [ ] **Phase 1** — Database schema + RLS + `match_chunks()`
-- [ ] **Phase 2** — Auth + roles + RLS-scoped client middleware
+- [x] **Phase 1** — Database schema + RLS + `match_chunks()`
+- [x] **Phase 2** — Auth + roles + RLS-scoped client middleware
 - [ ] **Phase 3** — Async upload pipeline (BullMQ worker: extract → chunk → embed)
 - [ ] **Phase 4** — Query pipeline (RAG)
 - [ ] **Phase 5** — Confidence / hallucination detection

@@ -24,6 +24,18 @@ export function userClient(jwt) {
   });
 }
 
+let _anon = null;
+/** Singleton anon client with NO JWT — used only for signup/login. */
+export function anonClient() {
+  if (_anon) return _anon;
+  const url = requireEnv(config.supabase.url, 'SUPABASE_URL');
+  const anon = requireEnv(config.supabase.anonKey, 'SUPABASE_ANON_KEY');
+  _anon = createClient(url, anon, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return _anon;
+}
+
 let _admin = null;
 /** Singleton service-role client. RLS bypassed — handle with care. */
 export function adminClient() {

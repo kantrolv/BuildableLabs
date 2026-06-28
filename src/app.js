@@ -1,4 +1,5 @@
 import express from 'express';
+import { authRouter } from './routes/auth.js';
 
 /**
  * Builds the Express app. Kept separate from the server bootstrap (index.js)
@@ -11,6 +12,8 @@ export function createApp() {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
+
+  app.use(authRouter);
 
   // Centralised error handler — every route's thrown error lands here.
   // (Async route handlers should forward errors via next(err).)
