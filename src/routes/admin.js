@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { adminClient } from '../lib/supabase.js';
 import { getThresholds, setThresholds } from '../lib/settings.js';
+import { logAudit } from '../lib/audit.js';
 
 export const adminRouter = Router();
 
@@ -71,8 +72,23 @@ adminRouter.get('/admin/low-confidence', async (_req, res, next) => {
   }
 });
 
-adminRouter.put('/admin/thresholds', (req, res) => {
+adminRouter.put('/admin/thresholds', async (req, res) => {
   const { retrievalThreshold, groundednessThreshold } = req.body || {};
   const updated = setThresholds({ retrievalThreshold, groundednessThreshold });
+  await logAudit(req.user.id, 'threshold.update', { targetType: 'settings', metadata: updated });
   res.json({ thresholds: updated });
+});
+
+adminRouter.get('/admin/audit-logs', async (_req, res, next) => {
+  try {
+    const { data, error } = await adminClient()
+      .from('audit_logs')
+      .select('id, user_id, action, target_type, target_id, metadata, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw new Error(error.message);
+    res.json({ logs: data });
+  } catch (err) {
+    next(err);
+  }
 });

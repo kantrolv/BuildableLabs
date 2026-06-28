@@ -6,6 +6,7 @@ import { checkRateLimit } from '../lib/rateLimit.js';
 import { getThresholds } from '../lib/settings.js';
 import { computeConfidence, detectRefusal } from '../lib/confidence.js';
 import { scoreGroundedness } from '../lib/groundedness.js';
+import { logAudit } from '../lib/audit.js';
 
 export const queryRouter = Router();
 
@@ -108,6 +109,10 @@ queryRouter.post('/query', requireAuth, async (req, res, next) => {
       prompt_tokens: usage.promptTokens,
       completion_tokens: usage.completionTokens,
       cost: usage.cost,
+    });
+
+    await logAudit(req.user.id, 'query', {
+      targetType: 'query', metadata: { low_confidence: conf.lowConfidence, confidence: conf.confidence },
     });
 
     // 8) Respond. remaining reflects THIS query having been counted.

@@ -14,7 +14,7 @@ documents**, with a confidence score and source citations. Low-confidence
 - [x] **Phase 4** — Query pipeline (RAG)
 - [x] **Phase 5** — Confidence / hallucination detection
 - [x] **Phase 6** — Rate limiting + admin metrics + accuracy eval
-- [ ] **Phase 7** — Advanced (sharing, audit logs, retries)
+- [x] **Phase 7** — Advanced (sharing, audit logs, retries)
 - [ ] **Phase 8** — Minimal React frontend
 
 ## Tech stack
@@ -96,6 +96,9 @@ cp .env.example .env   # fill in Supabase / OpenAI / Groq keys
 npm run dev            # API on http://localhost:4000
 # later: npm run worker  (BullMQ document processor)
 ```
+
+Database: run `db/schema.sql` then `db/phase7.sql` in the Supabase SQL Editor.
+Redis (for BullMQ): `docker run -d -p 6379:6379 redis:7-alpine`.
 
 Verify: `curl http://localhost:4000/health` → `{"status":"ok",...}`
 

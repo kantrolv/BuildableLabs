@@ -4,6 +4,8 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { requireAuth } from '../middleware/auth.js';
 import { enqueueDocument } from '../lib/queue.js';
+import { adminClient } from '../lib/supabase.js';
+import { logAudit } from '../lib/audit.js';
 
 const UPLOAD_DIR = path.resolve('uploads');
 mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -43,7 +45,51 @@ documentsRouter.post('/documents', requireAuth, upload.single('file'), async (re
       filename: req.file.originalname,
     });
 
+    await logAudit(req.user.id, 'document.upload', {
+      targetType: 'document', targetId: data.id, metadata: { filename: req.file.originalname },
+    });
     res.status(202).json({ id: data.id, status: data.status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /documents/:id/share { email }: share a document with another user
+ * (read access). Only the owner may share. We verify ownership via the
+ * RLS-scoped client, then use the service-role client to resolve the target's
+ * user id by email (RLS would hide other users' profiles) and insert the share.
+ */
+documentsRouter.post('/documents/:id/share', requireAuth, async (req, res, next) => {
+  try {
+    const { email } = req.body || {};
+    if (!email) return res.status(400).json({ error: 'email is required' });
+
+    // Ownership check through RLS: caller can only see/own this row.
+    const { data: doc } = await req.db
+      .from('documents').select('id, owner_id').eq('id', req.params.id).single();
+    if (!doc || doc.owner_id !== req.user.id) {
+      return res.status(404).json({ error: 'Document not found or not owned by you' });
+    }
+
+    // Resolve target by email via service role (bypasses profiles RLS).
+    const { data: target } = await adminClient()
+      .from('profiles').select('id').eq('email', email).single();
+    if (!target) return res.status(404).json({ error: 'No user with that email' });
+    if (target.id === req.user.id) return res.status(400).json({ error: 'Cannot share with yourself' });
+
+    // Insert the share via RLS client (with check: owner_id = auth.uid()).
+    const { error } = await req.db.from('document_shares').insert({
+      document_id: doc.id, owner_id: req.user.id, shared_with: target.id,
+    });
+    if (error && !error.message.includes('duplicate')) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    await logAudit(req.user.id, 'document.share', {
+      targetType: 'document', targetId: doc.id, metadata: { shared_with: email },
+    });
+    res.json({ shared: true, document_id: doc.id, shared_with: email });
   } catch (err) {
     next(err);
   }

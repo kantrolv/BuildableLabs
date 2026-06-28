@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { config, requireEnv } from '../config/env.js';
 import { computeCost } from './pricing.js';
+import { withRetry } from './retry.js';
 
 // Groq exposes an OpenAI-compatible API, so we reuse the OpenAI SDK with a
 // custom baseURL rather than add another dependency.
@@ -20,9 +21,10 @@ function client() {
  */
 export async function chatComplete(messages, { temperature = 0.1, maxTokens = 1024 } = {}) {
   const model = config.groq.model;
-  const res = await client().chat.completions.create({
-    model, messages, temperature, max_tokens: maxTokens,
-  });
+  const res = await withRetry(
+    () => client().chat.completions.create({ model, messages, temperature, max_tokens: maxTokens }),
+    { label: 'groq.chat' },
+  );
   const promptTokens = res.usage?.prompt_tokens ?? 0;
   const completionTokens = res.usage?.completion_tokens ?? 0;
   return {

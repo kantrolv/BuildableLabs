@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { config, requireEnv } from '../config/env.js';
 import { computeCost } from './pricing.js';
+import { withRetry } from './retry.js';
 
 let _client = null;
 function client() {
@@ -16,7 +17,10 @@ function client() {
  */
 export async function embedBatch(texts) {
   const model = config.openai.embeddingModel;
-  const res = await client().embeddings.create({ model, input: texts });
+  const res = await withRetry(
+    () => client().embeddings.create({ model, input: texts }),
+    { label: 'openai.embed' },
+  );
   const embeddings = res.data.map((d) => d.embedding);
   const tokens = res.usage?.total_tokens ?? 0;
   return { embeddings, usage: { tokens, cost: computeCost(model, tokens, 0) } };
