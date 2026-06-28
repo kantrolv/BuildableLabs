@@ -1,0 +1,22 @@
+BuildableLabs Internal Handbook — Sample Document
+
+Company overview:
+BuildableLabs is a fictional engineering company founded in 2021. Its headquarters
+is located in Austin, Texas. The company builds developer tooling for AI applications.
+
+Vacation policy:
+Full-time employees receive 25 days of paid vacation per year. Vacation days do not
+roll over to the next year. Employees must request vacation at least two weeks in advance.
+
+Expense policy:
+Meal expenses are reimbursed up to 50 dollars per day during business travel. Receipts
+must be submitted within 30 days. The finance team processes reimbursements every Friday.
+
+Security policy:
+All employees must enable two-factor authentication on company accounts. Passwords must
+be at least 16 characters long and rotated every 90 days. Customer data must never be
+copied to personal devices.
+
+Support hours:
+Customer support operates from 9am to 6pm Central Time, Monday through Friday. Critical
+production incidents are handled 24/7 by the on-call engineer.
