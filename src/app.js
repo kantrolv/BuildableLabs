@@ -1,0 +1,24 @@
+import express from 'express';
+
+/**
+ * Builds the Express app. Kept separate from the server bootstrap (index.js)
+ * so it can be imported by tests without binding a port.
+ */
+export function createApp() {
+  const app = express();
+  app.use(express.json());
+
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok', uptime: process.uptime() });
+  });
+
+  // Centralised error handler — every route's thrown error lands here.
+  // (Async route handlers should forward errors via next(err).)
+  app.use((err, _req, res, _next) => {
+    console.error('[error]', err);
+    const status = err.status || 500;
+    res.status(status).json({ error: err.message || 'Internal Server Error' });
+  });
+
+  return app;
+}
