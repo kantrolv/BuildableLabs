@@ -4,6 +4,7 @@ node_modules/
 *.log
 npm-debug.log*
 uploads/
+evals/results.json
 dist/
 .DS_Store
 coverage/

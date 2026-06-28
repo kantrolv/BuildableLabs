@@ -1,0 +1,22 @@
+[
+  {
+    "question": "How many vacation days do full-time employees get per year?",
+    "expected": "25 days of paid vacation per year."
+  },
+  {
+    "question": "What is the daily meal reimbursement limit during business travel?",
+    "expected": "Up to 50 dollars per day."
+  },
+  {
+    "question": "How long must passwords be and how often are they rotated?",
+    "expected": "At least 16 characters, rotated every 90 days."
+  },
+  {
+    "question": "What are the customer support hours?",
+    "expected": "9am to 6pm Central Time, Monday through Friday."
+  },
+  {
+    "question": "In what year was BuildableLabs founded and where is its headquarters?",
+    "expected": "Founded in 2021, headquartered in Austin, Texas."
+  }
+]

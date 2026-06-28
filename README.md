@@ -13,7 +13,7 @@ documents**, with a confidence score and source citations. Low-confidence
 - [x] **Phase 3** — Async upload pipeline (BullMQ worker: extract → chunk → embed)
 - [x] **Phase 4** — Query pipeline (RAG)
 - [x] **Phase 5** — Confidence / hallucination detection
-- [ ] **Phase 6** — Rate limiting + admin metrics + accuracy eval
+- [x] **Phase 6** — Rate limiting + admin metrics + accuracy eval
 - [ ] **Phase 7** — Advanced (sharing, audit logs, retries)
 - [ ] **Phase 8** — Minimal React frontend
 
@@ -59,6 +59,11 @@ Transformers.js — free, no API key. Its 384-dim output is **zero-padded to 153
 fit the `vector(1536)` column; cosine similarity is invariant to shared zero-padding, so
 retrieval scores are exact and the schema is unchanged. The OpenAI path is still wired
 in: set `EMBEDDING_PROVIDER=openai` with a funded key to switch back, no other changes.
+
+Note: MiniLM's cosine scores run lower than OpenAI's, so the default
+`RETRIEVAL_THRESHOLD=0.35` is somewhat strict for the local model (a correct answer can
+still score ~0.27 and get flagged). That's why the threshold is admin-tunable at runtime
+(`PUT /admin/thresholds`) — lower it (~0.25) when using the local embedder.
 
 ## How hallucination detection works (the headline feature)
 
