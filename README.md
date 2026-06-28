@@ -15,7 +15,7 @@ documents**, with a confidence score and source citations. Low-confidence
 - [x] **Phase 5** — Confidence / hallucination detection
 - [x] **Phase 6** — Rate limiting + admin metrics + accuracy eval
 - [x] **Phase 7** — Advanced (sharing, audit logs, retries)
-- [ ] **Phase 8** — Minimal React frontend
+- [x] **Phase 8** — Minimal React frontend
 
 ## Tech stack
 
@@ -100,6 +100,55 @@ npm run dev            # API on http://localhost:4000
 Database: run `db/schema.sql` then `db/phase7.sql` in the Supabase SQL Editor.
 Redis (for BullMQ): `docker run -d -p 6379:6379 redis:7-alpine`.
 
+### Run the full stack
+
+```bash
+# 1) Redis
+docker run -d -p 6379:6379 redis:7-alpine
+
+# 2) Backend (two processes)
+npm run dev        # API   :4000
+npm run worker     # BullMQ document processor
+
+# 3) Frontend
+cd frontend && npm install && cp .env.example .env   # set VITE_SUPABASE_* + VITE_API_URL
+npm run dev        # UI :5173
+```
+
+Open http://localhost:5173 — sign up / log in, upload a PDF or .txt, ask a question, and
+see the answer with confidence, sources, and remaining-query count. An admin account
+(set `role='admin'` in the `profiles` table) additionally sees the metrics dashboard,
+low-confidence list, and threshold controls.
+
+### Test scripts (backend)
+
+With the API + worker running:
+
+```bash
+node scripts/test-auth.js     # signup/login/roles, /me 401 vs 200
+node scripts/test-rls.js      # RLS isolation: A cannot read B's docs/chunks/search
+node scripts/test-upload.js   # async upload -> ready with embedded chunks
+node scripts/test-query.js    # in-doc answer vs out-of-doc "I don't know"
+node scripts/test-admin.js    # metrics / low-confidence / thresholds / 403
+node scripts/test-phase7.js   # sharing + audit logs
+npm run eval                  # accuracy eval (LLM-as-judge), writes results.json
+```
+
+### API endpoints
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| POST | `/auth/signup`, `/auth/login` | public | auth (or use Supabase SDK directly) |
+| GET | `/me` | auth | current user + role |
+| POST | `/documents` | auth | upload (multipart `file`), async |
+| GET | `/documents` | auth | list own (+ shared) documents |
+| POST | `/documents/:id/share` | owner | share a doc with another user by email |
+| POST | `/query` | auth | RAG answer + confidence + sources |
+| GET | `/admin/metrics` | admin | tokens, cost, counts, eval accuracy |
+| GET | `/admin/low-confidence` | admin | flagged answers + sub-scores |
+| PUT | `/admin/thresholds` | admin | tune retrieval/groundedness thresholds |
+| GET | `/admin/audit-logs` | admin | recent audit entries |
+
 Verify: `curl http://localhost:4000/health` → `{"status":"ok",...}`
 
 ## Architecture
@@ -114,4 +163,28 @@ Client (React) ──JWT──> Express API ──RLS (user JWT)──> Supabase
 
 ## AI-assisted vs. own judgment
 
-_(to be filled in before submission)_
+**AI-assisted (boilerplate & scaffolding):** Express route/middleware boilerplate, the
+React component shells, the test scripts, SQL transcription from the spec, and first
+drafts of doc comments. These were reviewed and adjusted, not accepted blindly.
+
+**Own judgment (the decisions that matter):**
+- The **two-client RLS model** and proving it with an end-to-end isolation test
+  (`scripts/test-rls.js`) including the similarity-search leak case — not just doc rows.
+- **Confidence design**: combining retrieval + groundedness via `min()` (not average),
+  with refusal detection, and storing every sub-score for admin inspection.
+- **Embedding deviation under constraint**: when the OpenAI account hit a quota wall, the
+  call to swap to a local embedder *and* zero-pad 384→1536 to keep the schema and cosine
+  math intact, behind a provider switch so the OpenAI path stays available.
+- **Pipeline boundaries**: non-blocking upload + worker, where `adminClient` is/ isn't
+  appropriate, folding the groundedness self-check's cost into logged usage, and
+  short-circuiting refusals to avoid wasted LLM calls.
+
+## Known limitations / next steps
+
+- Runtime thresholds are in-memory (reset on restart); a `settings` table would persist
+  them and share across processes.
+- Metrics aggregate `query_logs` in JS — fine here, but a SQL aggregate/RPC scales better.
+- Embedding cost during upload isn't stored per-document (no column in the fixed schema);
+  only query-time tokens/cost land in `query_logs`.
+- Local MiniLM retrieval scores run lower than OpenAI's, so the retrieval threshold needs
+  tuning down (~0.25) for the local provider.

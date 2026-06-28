@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import { authRouter } from './routes/auth.js';
 import { documentsRouter } from './routes/documents.js';
 import { queryRouter } from './routes/query.js';
@@ -10,6 +11,9 @@ import { adminRouter } from './routes/admin.js';
  */
 export function createApp() {
   const app = express();
+  // Allow the React dev server (and any origin in this take-home) to call the
+  // API with the Bearer token. Tighten the origin allowlist for production.
+  app.use(cors());
   app.use(express.json());
 
   app.get('/health', (_req, res) => {
