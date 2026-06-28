@@ -11,7 +11,7 @@ documents**, with a confidence score and source citations. Low-confidence
 - [x] **Phase 1** — Database schema + RLS + `match_chunks()`
 - [x] **Phase 2** — Auth + roles + RLS-scoped client middleware
 - [x] **Phase 3** — Async upload pipeline (BullMQ worker: extract → chunk → embed)
-- [ ] **Phase 4** — Query pipeline (RAG)
+- [x] **Phase 4** — Query pipeline (RAG)
 - [ ] **Phase 5** — Confidence / hallucination detection
 - [ ] **Phase 6** — Rate limiting + admin metrics + accuracy eval
 - [ ] **Phase 7** — Advanced (sharing, audit logs, retries)
