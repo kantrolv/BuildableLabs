@@ -35,7 +35,7 @@ export default function App() {
   return (
     <div style={S.page}>
       <header style={S.header}>
-        <span style={S.brand}>📄 Document Q&A</span>
+        <span style={S.brand}>Document Q&A</span>
         <span style={S.userBox}>
           <span style={S.userTag}>
             {me ? me.email : session.user.email}

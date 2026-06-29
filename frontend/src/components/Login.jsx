@@ -21,7 +21,6 @@ export default function Login() {
   return (
     <div style={wrap}>
       <div style={card}>
-        <div style={{ fontSize: 34, marginBottom: 4 }}>📄</div>
         <h2 style={{ margin: '0 0 4px' }}>Document Q&A</h2>
         <p style={{ margin: '0 0 18px', color: '#6b7280', fontSize: 14 }}>Sign in to ask questions about your documents.</p>
         <input style={inp} placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} />
