@@ -29,6 +29,28 @@ documents**, with a confidence score and source citations. Low-confidence
 | LLM              | Groq `llama-3.3-70b-versatile`                     |
 | Job queue        | BullMQ + Redis                                     |
 
+## Roles & access model
+
+**Admins** curate a single **shared knowledge base** and have oversight; **users** query
+it. Concretely:
+
+- **Admin:** upload PDFs/text (admin-only), view metrics (tokens, cost, eval accuracy,
+  counts), configure quality thresholds, review low-confidence (hallucinated) answers,
+  read audit logs.
+- **User:** ask questions against the shared corpus, get answers with confidence +
+  sources, see their rate limit ("X/10 queries remaining today").
+
+A document uploaded by an admin is readable/queryable by **every logged-in user** — they
+never download or own the file; they ask in natural language and the RAG pipeline
+retrieves the relevant passages. Multi-tenant isolation (RLS) is enforced on `query_logs`
+and the admin endpoints: each user sees only their own query history and rate limit, and
+only admins can read all queries/metrics or upload documents. (DDL: `db/model_b.sql`.)
+
+Role lives in `profiles.role` (`'user'` default, set `'admin'` to grant access). Note:
+because the corpus is shared and searchable together, leftover/irrelevant documents hurt
+retrieval quality — use `node scripts/reset-data.js` to clear documents + logs (keeps
+users) before a clean eval or demo.
+
 ## Key technical decisions
 
 **pgvector over Pinecone.** The hard requirement is per-user document isolation via
@@ -102,7 +124,8 @@ npm run dev            # API on http://localhost:4000
 # later: npm run worker  (BullMQ document processor)
 ```
 
-Database: run `db/schema.sql` then `db/phase7.sql` in the Supabase SQL Editor.
+Database: run `db/schema.sql`, then `db/phase7.sql`, then `db/model_b.sql` in the
+Supabase SQL Editor (in that order).
 Redis (for BullMQ): `docker run -d -p 6379:6379 redis:7-alpine`.
 
 ### Run the full stack
@@ -131,11 +154,12 @@ With the API + worker running:
 
 ```bash
 node scripts/test-auth.js     # signup/login/roles, /me 401 vs 200
-node scripts/test-rls.js      # RLS isolation: A cannot read B's docs/chunks/search
-node scripts/test-upload.js   # async upload -> ready with embedded chunks
-node scripts/test-query.js    # in-doc answer vs out-of-doc "I don't know"
+node scripts/test-rls.js      # Model B isolation: user upload 403 + query-log isolation
+node scripts/test-upload.js   # async upload (admin) -> ready with embedded chunks
+node scripts/test-query.js    # admin uploads -> USER queries shared corpus; in/out-of-doc
 node scripts/test-admin.js    # metrics / low-confidence / thresholds / 403
-node scripts/test-phase7.js   # sharing + audit logs
+node scripts/test-phase7.js   # audit logs (+ admin-only access)
+node scripts/reset-data.js    # wipe documents/chunks/logs for a clean corpus (keeps users)
 npm run eval                  # accuracy eval (LLM-as-judge), writes results.json
 ```
 
@@ -145,9 +169,9 @@ npm run eval                  # accuracy eval (LLM-as-judge), writes results.jso
 | --- | --- | --- | --- |
 | POST | `/auth/signup`, `/auth/login` | public | auth (or use Supabase SDK directly) |
 | GET | `/me` | auth | current user + role |
-| POST | `/documents` | auth | upload (multipart `file`), async |
-| GET | `/documents` | auth | list own (+ shared) documents |
-| POST | `/documents/:id/share` | owner | share a doc with another user by email |
+| POST | `/documents` | **admin** | upload (multipart `file`), async |
+| GET | `/documents` | auth | list the shared knowledge base |
+| POST | `/documents/:id/share` | owner | share a doc (legacy; superseded by shared corpus) |
 | POST | `/query` | auth | RAG answer + confidence + sources |
 | GET | `/admin/metrics` | admin | tokens, cost, counts, eval accuracy |
 | GET | `/admin/low-confidence` | admin | flagged answers + sub-scores |
