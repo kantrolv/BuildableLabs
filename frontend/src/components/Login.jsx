@@ -19,17 +19,26 @@ export default function Login() {
   }
 
   return (
-    <div style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 360, margin: '80px auto' }}>
-      <h2>Document Q&A — Login</h2>
-      <input style={inp} placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input style={inp} type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button disabled={busy} onClick={() => submit('login')}>Log in</button>
-        <button disabled={busy} onClick={() => submit('signup')}>Sign up</button>
+    <div style={wrap}>
+      <div style={card}>
+        <div style={{ fontSize: 34, marginBottom: 4 }}>📄</div>
+        <h2 style={{ margin: '0 0 4px' }}>Document Q&A</h2>
+        <p style={{ margin: '0 0 18px', color: '#6b7280', fontSize: 14 }}>Sign in to ask questions about your documents.</p>
+        <input style={inp} placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input style={inp} type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit('login')} />
+        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+          <button style={{ flex: 1 }} disabled={busy} onClick={() => submit('login')}>{busy ? '…' : 'Log in'}</button>
+          <button style={{ flex: 1, background: '#eef2ff', color: '#4f46e5', boxShadow: 'none' }} disabled={busy} onClick={() => submit('signup')}>Sign up</button>
+        </div>
+        {err && <p style={{ color: 'crimson', fontSize: 14, marginBottom: 0 }}>{err}</p>}
       </div>
-      {err && <p style={{ color: 'crimson' }}>{err}</p>}
     </div>
   );
 }
 
-const inp = { display: 'block', width: '100%', padding: 8, marginBottom: 8, boxSizing: 'border-box' };
+const wrap = { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: 16 };
+const card = {
+  width: '100%', maxWidth: 360, background: '#fff', padding: 28, borderRadius: 18,
+  textAlign: 'center', boxShadow: '0 12px 40px rgba(31,37,51,0.12)', border: '1px solid #eef0f6',
+};
+const inp = { display: 'block', width: '100%', marginBottom: 10 };
