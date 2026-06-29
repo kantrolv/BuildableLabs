@@ -60,10 +60,9 @@ fit the `vector(1536)` column; cosine similarity is invariant to shared zero-pad
 retrieval scores are exact and the schema is unchanged. The OpenAI path is still wired
 in: set `EMBEDDING_PROVIDER=openai` with a funded key to switch back, no other changes.
 
-Note: MiniLM's cosine scores run lower than OpenAI's, so the default
-`RETRIEVAL_THRESHOLD=0.35` is somewhat strict for the local model (a correct answer can
-still score ~0.27 and get flagged). That's why the threshold is admin-tunable at runtime
-(`PUT /admin/thresholds`) — lower it (~0.25) when using the local embedder.
+Note: MiniLM's cosine scores run lower than OpenAI's (~0.15–0.25 for correct matches),
+so `RETRIEVAL_THRESHOLD` is set to `0.15` for the local model (use ~0.35 for OpenAI). The
+threshold is also admin-tunable at runtime via `PUT /admin/thresholds`.
 
 ## How hallucination detection works (the headline feature)
 
@@ -82,11 +81,17 @@ Every answer gets a 0..1 **confidence** score from three signals, and is flagged
 3. **Refusal detection** — if the model itself says some variant of "I don't know based
    on the provided documents", confidence is forced to 0 and the answer is flagged.
 
-**Blend:** `confidence = min(normalizedRetrieval, groundedness)`. We use `min`, not an
-average — an answer is only trustworthy if the right context was found *and* the answer
-stays faithful to it; either failing should drag confidence down rather than be averaged
-away. All sub-scores (`retrieval_score`, `groundedness`, `confidence`, `low_confidence`)
-are stored in `query_logs` so admins can inspect every flagged answer.
+**Blend:** `confidence = 0.4 * retrieval + 0.6 * groundedness` (weighted toward
+groundedness). We originally used `min()` but the local MiniLM embedder produces low
+cosine scores (~0.15–0.25) even for clearly-correct answers, so `min()` tanked the
+confidence of well-grounded answers. The weighted blend lets a strongly-grounded answer
+read as confident despite a modest retrieval score, while still rewarding good retrieval.
+
+`low_confidence` is a **separate safety flag** (not just `confidence < x`): it fires for a
+refusal, an answer the groundedness check finds unsupported (`< GROUNDEDNESS_THRESHOLD`),
+or one where nothing relevant was retrieved (`< RETRIEVAL_THRESHOLD`). All sub-scores
+(`retrieval_score`, `groundedness`, `confidence`, `low_confidence`) are stored in
+`query_logs` so admins can inspect every flagged answer.
 
 ## Setup
 

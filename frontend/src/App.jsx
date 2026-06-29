@@ -42,7 +42,7 @@ export default function App() {
         </span>
       </header>
 
-      <UserPanel token={token} />
+      <UserPanel token={token} role={me?.role} />
       {me?.role === 'admin' && <AdminPanel token={token} />}
     </div>
   );

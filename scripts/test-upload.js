@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
 
 /**
- * Phase 3 manual test. Requires: API running, worker running, Redis up,
- * and (for the worker to finish) OPENAI_API_KEY set.
- * Run scripts/test-auth.js first to seed alice@example.com.
+ * Phase 3 manual test. Requires API + worker + Redis running.
+ * Model B: uploads are admin-only, so we use the seeded admin account.
+ * Run scripts/test-auth.js first to seed admin@example.com.
  */
 const API = process.env.API_URL || 'http://localhost:4000';
 const PW = 'Passw0rd!test';
+const UPLOADER = 'admin@example.com';
 
 async function login(email, password) {
   const r = await fetch(`${API}/auth/login`, {
@@ -19,7 +20,7 @@ async function login(email, password) {
   return b.access_token;
 }
 
-const token = await login('alice@example.com', PW);
+const token = await login(UPLOADER, PW);
 
 // Upload sample.txt as multipart
 const buf = await readFile(new URL('../evals/sample.txt', import.meta.url));

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
-export default function UserPanel({ token }) {
+export default function UserPanel({ token, role }) {
+  const isAdmin = role === 'admin';
   const [docs, setDocs] = useState([]);
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -45,11 +46,15 @@ export default function UserPanel({ token }) {
 
   return (
     <section>
-      <h3>Your documents</h3>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-        <input type="file" accept=".pdf,.txt,text/plain,application/pdf" onChange={(e) => setFile(e.target.files[0])} />
-        <button disabled={!file || uploading} onClick={upload}>{uploading ? 'Uploading…' : 'Upload'}</button>
-      </div>
+      <h3>Knowledge base</h3>
+      {isAdmin ? (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+          <input type="file" accept=".pdf,.txt,text/plain,application/pdf" onChange={(e) => setFile(e.target.files[0])} />
+          <button disabled={!file || uploading} onClick={upload}>{uploading ? 'Uploading…' : 'Upload'}</button>
+        </div>
+      ) : (
+        <p style={{ color: '#666', fontSize: 13 }}>Documents are curated by admins. You can ask questions about any of them below.</p>
+      )}
       <ul>
         {docs.map((d) => (
           <li key={d.id}>

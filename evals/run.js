@@ -22,7 +22,10 @@ async function seedEvalUser() {
   const { data: list } = await admin.auth.admin.listUsers();
   const existing = list.users.find((u) => u.email === EVAL_EMAIL);
   if (existing) await admin.auth.admin.deleteUser(existing.id);
-  await admin.auth.admin.createUser({ email: EVAL_EMAIL, password: PW, email_confirm: true });
+  const { data } = await admin.auth.admin.createUser({ email: EVAL_EMAIL, password: PW, email_confirm: true });
+  // Model B: only admins can upload, so the eval user (which uploads the
+  // sample corpus) is promoted to admin.
+  await admin.from('profiles').update({ role: 'admin' }).eq('id', data.user.id);
 }
 
 async function login() {
