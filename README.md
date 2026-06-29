@@ -457,3 +457,14 @@ comments — all reviewed and adjusted, not accepted blindly.
   per-document or per-collection filter on `match_chunks` would improve precision.
 - Local MiniLM is lighter than OpenAI's embedder; switch to `EMBEDDING_PROVIDER=openai`
   (and raise the threshold) for higher retrieval quality.
+
+
+
+
+https://github.com/user-attachments/assets/cb3bb73d-2716-416e-b3f9-9eff1ce20735
+
+
+
+
+
+  
